@@ -95,9 +95,43 @@ pub fn save_recent_emojis(recent_emojis: &[Emoji]) {
     std::fs::write("recent.txt", data).unwrap();
 }
 
-pub fn load_css() {
+pub fn load_css(custom_css_path: Option<&str>) {
+    let mut css = STYLES_CSS.to_string();
+
+
+    // If amber is used just include it by default (https://github.com/Kartofi/amber)
+    if let Some(amber_css_path) =
+        std::env::var_os("HOME").map(|home| {
+            std::path::PathBuf::from(home).join(".config/amber-colors/colors.css")
+        })
+    {
+        match std::fs::read_to_string(&amber_css_path) {
+            Ok(amber_css) => {
+                css.push('\n');
+                css.push_str(&amber_css);
+            }
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                eprintln!(
+                    "korki: failed to read amber CSS '{}': {e}",
+                    amber_css_path.display()
+                );
+            }
+            Err(_) => {}
+        }
+    }
+
+    if let Some(path) = custom_css_path {
+        match std::fs::read_to_string(path) {
+            Ok(custom_css) => {
+                css.push('\n');
+                css.push_str(&custom_css);
+            }
+            Err(e) => eprintln!("korki: failed to read CSS file '{path}': {e}"),
+        }
+    }
+
     let provider = CssProvider::new();
-    provider.load_from_data(STYLES_CSS);
+    provider.load_from_data(&css);
     gtk4::style_context_add_provider_for_display(
         &Display::default().expect("Could not connect to display"),
         &provider,

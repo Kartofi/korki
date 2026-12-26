@@ -1,10 +1,17 @@
+/* Fallback colors; overridden by amber's ~/.config/amber-colors/colors.css when present */
+@define-color accent_color #f2b35f;
+@define-color font_color #ffffff;
+@define-color bg_color #000000;
+@define-color bg2_color #808080;
+
 * {
   font-family: DepartureMono Nerd Font;
 
-  --background-color: rgba(0, 0, 0, 0.65);
+  --background-color: alpha(@bg_color, 0.65);
 
-  --accent-color: #f2b35f;
-  --font-color: white;
+  --accent-color: @accent_color;
+  --font-color: @font_color;
+  --bg2-color: @bg2_color;
 
   --border-radius: 10px;
 

@@ -9,11 +9,47 @@ mod structs;
 mod ui_options;
 mod utils;
 
+fn parse_css_arg() -> Result<Option<String>, String> {
+    let mut args = std::env::args().skip(1);
+    let mut css_path = None;
+
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "-c" | "--css" => {
+                let Some(path) = args.next() else {
+                    return Err(format!("{arg} requires a path to a CSS file"));
+                };
+                css_path = Some(path);
+            }
+            "-h" | "--help" => {
+                println!(
+                    "Usage: korki [OPTIONS]\n\nOptions:\n  -c, --css <PATH>  Append CSS from <PATH> to the built-in styles\n  -h, --help        Show this help"
+                );
+                std::process::exit(0);
+            }
+            _ if arg.starts_with("--css=") => {
+                css_path = Some(arg["--css=".len()..].to_string());
+            }
+            _ => return Err(format!("unknown argument: {arg}")),
+        }
+    }
+
+    Ok(css_path)
+}
+
 fn main() {
+    let custom_css = match parse_css_arg() {
+        Ok(path) => path,
+        Err(err) => {
+            eprintln!("korki: {err}\nTry 'korki --help' for usage.");
+            std::process::exit(1);
+        }
+    };
+
     let application = gtk4::Application::new(Some("in.kartof.korki"), Default::default());
 
-    application.connect_activate(|app| {
-        utils::load_css();
+    application.connect_activate(move |app| {
+        utils::load_css(custom_css.as_deref());
 
         let mut state = State::new();
 
